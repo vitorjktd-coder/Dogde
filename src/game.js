@@ -393,7 +393,7 @@ function startRace() {
   cameraMode = 0;
   updateCameraLabel();
 
-  const targetEt = (player.stats.quarter + rival.stats.quarter) / 2 + rnd(-0.12, 0.3);
+  const targetEt = player.stats.quarter + rnd(-0.18, 0.32);
   const rivalReaction = rnd(0.045, 0.28);
 
   race = {
@@ -456,7 +456,7 @@ function startRace() {
   setText(dom.progressNum, '000');
   if (dom.progressFill) dom.progressFill.style.width = '0%';
   if (dom.progressMarker) dom.progressMarker.style.left = '0%';
-  setCameraMessage('HOLD <b>W</b> TO REV', false);
+  setCameraMessage(`HOLD ${THROTTLE_HINT} TO REV`, false);
   setTreeStatus('STAGED');
 
   hide(dom.menu);
@@ -477,6 +477,10 @@ function startRace() {
 function setTreeStatus(text) {
   setText(dom.treeStatus, text);
 }
+
+const TOUCH_INPUT = typeof window.matchMedia === 'function'
+  && window.matchMedia('(pointer: coarse)').matches;
+const THROTTLE_HINT = TOUCH_INPUT ? '<b>THROTTLE</b>' : '<b>W</b>';
 
 function setCameraMessage(html, green = false) {
   if (!dom.raceMessage) return;
@@ -550,7 +554,7 @@ function launchPlayer() {
   p.limiter = 0;
 
   const optimal = clamp(1 - Math.abs(p.launchRpm - 5100) / 2600, 0, 1);
-  p.wheelspin = 0.18 + (1 - optimal) * 0.62;
+  p.wheelspin = 0.26 + (1 - optimal) * 0.52;
   p.launchBog = clamp((3000 - p.launchRpm) / 2100, 0, 1);
 
   race.phase = 'racing';
@@ -578,7 +582,7 @@ function requestShift() {
   const early = rpm < 3900;
 
   p.gear += 1;
-  p.shiftTimer = perfect ? 0.095 : early ? 0.3 : 0.18;
+  p.shiftTimer = perfect ? 0.12 : early ? 0.3 : 0.2;
   p.limiter = 0;
   p.wheelspin = Math.max(p.wheelspin, perfect ? 0.12 : 0.24);
   if (perfect) p.perfectShifts += 1;
@@ -588,7 +592,6 @@ function requestShift() {
   setText(dom.shiftState, perfect ? 'PERFECT' : early ? 'EARLY' : 'SHIFT');
 
   if (perfect) {
-    p.speed += 0.35;
     flashCenter('PERFECT');
   }
 }
@@ -604,7 +607,7 @@ function updateTreeAndStaging(dt) {
     p.throttle = revving ? clamp((p.rpm - 900) / 4300, 0, 1) : 0;
 
     if (race.time < TRACK.treeDelay) {
-      setCameraMessage(revving ? 'HOLD <b>W</b> TO REV' : 'HOLD <b>W</b> TO REV', false);
+      setCameraMessage(revving ? 'REVS BUILDING' : `HOLD ${THROTTLE_HINT} TO REV`, false);
       setTreeStatus('STAGED');
     } else if (race.time < TRACK.greenDelay) {
       setCameraMessage('WATCH THE <b>AMBER</b>', false);
@@ -617,9 +620,9 @@ function updateTreeAndStaging(dt) {
       race.tree.green = true;
       setTreeStatus('GREEN');
       if (p.throttleHeld) {
-        setCameraMessage('RELEASE <b>W</b> TO LAUNCH', true);
+        setCameraMessage(`RELEASE ${THROTTLE_HINT} TO LAUNCH`, true);
       } else {
-        setCameraMessage('HIT <b>W</b> TO LAUNCH', true);
+        setCameraMessage(`HIT ${THROTTLE_HINT} TO LAUNCH`, true);
       }
       flashCenter('GO');
       audio.backfire(0.55);
@@ -650,19 +653,20 @@ function updatePlayer(dt) {
   const ratio = s.gearRatios[p.gear - 1] * s.finalDrive;
   const rev = clamp((p.rpm - 700) / (s.redline - 700), 0, 1);
   const torqueCurve = 0.7 + Math.sin(Math.pow(rev, 0.82) * Math.PI * 0.97) * 0.34;
-  let force = (s.torqueNm * torqueCurve * ratio) / s.wheelRadius * 0.86;
+  let force = (s.torqueNm * torqueCurve * ratio) / s.wheelRadius * 1.25;
   let accel = force / s.massKg;
 
   if (p.wheelspin > 0.01) {
     accel *= 1 - Math.min(0.5, p.wheelspin * 0.58);
     p.wheelspin *= Math.exp(-dt * 1.75);
   }
+  if (p.et < 1.5) accel *= 1 - 0.38 * (1 - p.et / 1.5);
   if (p.launchBog > 0 && p.et < 0.75) {
-    accel *= 1 - p.launchBog * 0.58 * (1 - p.et / 0.75);
+    accel *= 1 - p.launchBog * 0.45 * (1 - p.et / 0.75);
   }
   if (p.shiftTimer > 0) accel *= 0.08;
 
-  const drag = 0.00092 * p.speed * p.speed + 0.28;
+  const drag = 0.00035 * p.speed * p.speed + 0.25;
   accel = Math.max(-3, accel - drag);
   if (p.rpm >= s.redline - 40) accel *= 0.4;
 
@@ -684,7 +688,8 @@ function updatePlayer(dt) {
 
   if (p.rpm >= s.redline - 20) p.limiter += dt;
   else p.limiter = 0;
-  if (p.limiter > 0.32) requestShift();
+  const autoShiftAt = Math.min(s.redline + 100, s.shiftRpm + 150);
+  if (p.rpm >= autoShiftAt || p.limiter > 0.32) requestShift();
 
   if (p.sixty == null && p.distance >= 18.288) p.sixty = p.et;
   if (p.eighth == null && p.distance >= 201.168) p.eighth = p.et;
@@ -953,7 +958,7 @@ function handleThrottleDown() {
   if (race.phase === 'staging') {
     race.player.throttleHeld = true;
     ensureAudio();
-    setCameraMessage('HOLD <b>W</b> TO REV', false);
+    setCameraMessage(`HOLD ${THROTTLE_HINT} TO REV`, false);
     return;
   }
 

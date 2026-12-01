@@ -6,6 +6,24 @@ import { CARS, TRACK } from './cars.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a);
 
+function dequantizeGeometry(geometry) {
+  // Sketchfab's optimized exports store positions/normals as normalized
+  // Int16 attributes with the real transform on the node. Baking matrixWorld
+  // into those integer arrays silently loses scale, so convert to float first.
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    if (!attribute.normalized) continue;
+    const itemSize = attribute.itemSize;
+    const values = new Float32Array(attribute.count * itemSize);
+    for (let i = 0; i < attribute.count; i++) {
+      for (let c = 0; c < itemSize; c++) {
+        values[i * itemSize + c] = attribute.getComponent(i, c);
+      }
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(values, itemSize, false));
+  }
+  return geometry;
+}
+
 function canvasTexture(width, height, draw, { repeat = [1, 1], srgb = true } = {}) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -681,6 +699,7 @@ export class World {
     const group = new THREE.Group();
     group.position.set(0, 0, 1.05);
     this.scene.add(group);
+    this.treeGroup = group;
     const metal = new THREE.MeshStandardMaterial({ color: 0x11151a, metalness: 0.8, roughness: 0.3 });
     const pole = new THREE.Mesh(new THREE.BoxGeometry(0.32, 4.9, 0.32), metal);
     pole.position.y = 2.45;
@@ -912,11 +931,12 @@ export class World {
       const material = Array.isArray(object.material) ? object.material[0] : object.material;
       if (!material) return;
       let geometry = object.geometry.clone();
-      geometry.applyMatrix4(object.matrixWorld);
       // Strip animated/skinning data: these cars are static props.
       for (const key of ['skinIndex', 'skinWeight', 'morphTarget0', 'tangent']) {
         if (geometry.attributes[key]) geometry.deleteAttribute(key);
       }
+      dequantizeGeometry(geometry);
+      geometry.applyMatrix4(object.matrixWorld);
       const signature = Object.keys(geometry.attributes).sort().join(',');
       const key = material.uuid + '|' + signature;
       if (!groups.has(key)) groups.set(key, { mat: material, geos: [], indexed: geometry.index !== null });
@@ -960,6 +980,9 @@ export class World {
     const template = this.templates.get(car.id);
     if (!template) return null;
     const body = template.clone(true);
+    // Object3D.copy() copies the quaternion but leaves the Euler cache stale,
+    // so re-apply the yaw before update() starts writing body.rotation.x.
+    body.rotation.set(0, car.yaw || 0, 0);
     const group = new THREE.Group();
     group.add(body);
     group.position.set(lane, 0, TRACK.startZ);
@@ -1050,6 +1073,7 @@ export class World {
     if (this.vehicles.player) this.scene.remove(this.vehicles.player.group);
     this.menuCarIndex = index;
     this.vehicles.player = this.createVehicle(car, -TRACK.laneOffset);
+    if (this.treeGroup) this.treeGroup.visible = false;
     if (this.vehicles.rival) {
       this.vehicles.rival.group.visible = false;
     }
@@ -1061,6 +1085,7 @@ export class World {
     const rivalCar = CARS[rivalIndex];
     if (this.vehicles.player) this.scene.remove(this.vehicles.player.group);
     if (this.vehicles.rival) this.scene.remove(this.vehicles.rival.group);
+    if (this.treeGroup) this.treeGroup.visible = true;
     this.vehicles.player = this.createVehicle(playerCar, -TRACK.laneOffset);
     this.vehicles.rival = this.createVehicle(rivalCar, TRACK.laneOffset);
     this.vehicles.player.group.visible = true;
@@ -1248,12 +1273,12 @@ export class World {
 
     if (state.mode === 'menu') {
       this.menuOrbit = THREE.MathUtils.damp(this.menuOrbit, this.menuOrbitTarget + Math.sin(this.elapsed * 0.23) * 0.055, 2.5, dt);
-      const target = new THREE.Vector3(-TRACK.laneOffset + 0.55, 0.64, TRACK.startZ);
-      const offset = new THREE.Vector3(4.45, 1.4, -5.45).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.menuOrbit);
+      const target = new THREE.Vector3(-TRACK.laneOffset + 0.55, 0.62, TRACK.startZ);
+      const offset = new THREE.Vector3(-4.85, 1.75, -7.35).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.menuOrbit);
       desiredPos = target.clone().add(offset);
-      desiredLook = target.clone().add(new THREE.Vector3(0, 0.12, 0));
+      desiredLook = target.clone().add(new THREE.Vector3(0, 0.1, 0));
       damping = 4;
-      fov = 36;
+      fov = 34;
     } else if (state.mode === 'staging') {
       desiredPos = new THREE.Vector3(6.7, 2.05, 10.8);
       desiredLook = new THREE.Vector3(0, 0.72, -2.1);

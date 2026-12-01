@@ -1331,6 +1331,10 @@ img { display: block; max-width: 100%; }
   .modal-card { padding: 20px 16px; }
   .credit-car { font-size: 15px; }
   .credit-license { font-size: 7px; }
+
+  /* Leave room above the spec sheet so the hero car is visible on phones. */
+  .car-panel { margin-top: 78px; }
+  .car-note, .highlight-row { display: none; }
 }
 
 @media (max-height: 720px) and (min-width: 901px) {
