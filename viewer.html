@@ -1,0 +1,44 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#111;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search);
+const model = q.get('m') || 'challenger';
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x22252b);
+const camera = new THREE.PerspectiveCamera(35, innerWidth/innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+if(!q.get('noenv')) scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x222222, 2));
+const key = new THREE.DirectionalLight(0xffffff, 4); key.position.set(4,8,6); scene.add(key);
+const loader = new GLTFLoader();
+loader.load(q.get('opt') ? './assets/models/'+model+'.opt.glb' : './assets/models/'+model+'.glb', g => {
+ const root = g.scene;
+ if (q.get('clean')) root.traverse(o=>{ if(o.isMesh && o.material?.transparent) o.visible=false });
+ const b0 = new THREE.Box3().setFromObject(root); const s0 = b0.getSize(new THREE.Vector3());
+ const scale = 4.6 / Math.max(s0.x, s0.z);
+ root.scale.setScalar(scale);
+ root.updateMatrixWorld(true);
+ const b = new THREE.Box3().setFromObject(root); const c = b.getCenter(new THREE.Vector3()); const s = b.getSize(new THREE.Vector3());
+ root.position.sub(c);
+ scene.add(root);
+ window.__root = root; window.__scene = scene; window.__camera = camera; window.__THREE = THREE;
+ const dir = q.get('front') ? -1 : 1;
+ camera.position.set(Math.max(s.x,s.z)*0.85, Math.max(s.y,s.x)*0.55 + 1, dir*Math.max(s.x,s.z)*0.95);
+ camera.lookAt(0, 0, 0);
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+ if(!q.get('nogrid')) { const grid = new THREE.GridHelper(30, 30, 0x444444, 0x333333); grid.position.y = -s.y*0.5-0.02; scene.add(grid); }
+ document.title = model+' '+JSON.stringify({s0:s0.toArray(), scale, size:s.toArray(), center:c.toArray()});
+ const objs = [];
+ root.traverse(o => { if (o.isMesh) { const bb = new THREE.Box3().setFromObject(o); const ss=bb.getSize(new THREE.Vector3()); objs.push({n:o.name, mn:o.material?.name, mat:o.material?.type, col:o.material?.color?.getHexString(), metal:o.material?.metalness, rough:o.material?.roughness, opacity:o.material?.opacity, trans:o.material?.transparent, size:ss.toArray().map(v=>+v.toFixed(2))}) } });
+ window.__info = {s0:s0.toArray(), scale, size:s.toArray(), center:c.toArray(), nodes: root.children.length, objs};
+ window.__ready = true;
+});
+function tick(){requestAnimationFrame(tick); renderer.render(scene,camera)} tick();
+</script></body></html>

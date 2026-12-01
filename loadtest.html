@@ -1,0 +1,12 @@
+<!doctype html><html><body><script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const t0=performance.now();
+const loader=new GLTFLoader();
+const names=['challenger','camaro','mustang'];
+const res=await Promise.all(names.map(n=>loader.loadAsync('./assets/models/'+n+'.opt.glb')));
+const t1=performance.now();
+let tris=0, meshes=0;
+for (const g of res) g.scene.traverse(o=>{if(o.isMesh){meshes++; const idx=o.geometry.index; tris+=(idx?idx.count:o.geometry.attributes.position.count)/3}});
+window.__load={ms:t1-t0,meshes,tris};
+</script></body></html>

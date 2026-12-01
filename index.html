@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07090c">
+  <meta name="description" content="Midnight Apex — a low-poly-friendly, high-drama 3D drag racing game featuring the Dodge Challenger Hellcat, Chevrolet Camaro ZL1 and Ford Mustang GT.">
+  <title>MIDNIGHT APEX — Outlaw 1/4 Mile</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23090b0e'/%3E%3Cpath d='M12 44 32 14l20 30h-8L32 26l-12 18z' fill='%23ff5a24'/%3E%3C/svg%3E">
+  <link rel="preload" href="./assets/fonts/bebas.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="fx-grain" aria-hidden="true"></div>
+  <div class="fx-vignette" aria-hidden="true"></div>
+  <div id="speedFx" class="speed-fx" aria-hidden="true"></div>
+
+  <section id="boot" class="boot" aria-label="Loading game">
+    <div class="boot-topline">
+      <span>APEX MOTORSPORT DIVISION</span>
+      <span class="boot-live"><i></i> SECTOR 09 / LIVE FEED</span>
+    </div>
+    <div class="boot-center">
+      <div class="apex-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="boot-kicker">OUTLAW 1/4 MILE</div>
+      <h1>MIDNIGHT <em>APEX</em></h1>
+      <p>Warm the tires. Watch the tree. Own the night.</p>
+      <div class="boot-track"><span id="bootBar"></span></div>
+      <div class="boot-status"><span id="bootLabel">CALIBRATING THE STRIP</span><b id="bootPct">00%</b></div>
+    </div>
+    <div class="boot-bottom">
+      <div><span>ENGINE</span> SUPERCHARGED V8</div>
+      <div><span>DISTANCE</span> 1320 FT</div>
+      <div><span>AUDIO</span> PROCEDURAL / LOUD</div>
+    </div>
+  </section>
+
+  <section id="menu" class="screen menu hidden" aria-label="Main menu">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span></div>
+        <div class="brand-copy"><b>MIDNIGHT APEX</b><small>OUTLAW DRAG DIVISION</small></div>
+      </div>
+      <div class="track-tag">
+        <span class="live-dot"></span>
+        <b>SECTOR 09</b>
+        <span>INDUSTRIAL STRIP</span>
+        <span class="track-air">18°C / DRY</span>
+      </div>
+      <div class="top-actions">
+        <button id="qualityBtn" class="ghost-btn" type="button" aria-label="Graphics quality">GFX AUTO</button>
+        <button id="creditsBtn" class="ghost-btn" type="button">CREDITS</button>
+        <button id="audioBtn" class="ghost-btn audio-btn" type="button" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Zm12.5-2.1v10.2a5.5 5.5 0 0 0 0-10.2Zm0-3.2v2.1a8.1 8.1 0 0 1 0 14.4v2.1a10.2 10.2 0 0 0 0-18.6Z"/></svg>
+          <span>SOUND ON</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="menu-main">
+      <div class="hero-copy">
+        <div class="kicker"><span></span> 1320 FEET / NO SECOND CHANCES</div>
+        <h1>RUN<br>THE <em>NIGHT</em></h1>
+        <p class="hero-sub">Three street legends. One black strip of asphalt.<br>Chase the light, own the clock.</p>
+        <div class="best-record">
+          <div class="best-label">PERSONAL BEST <span>ET</span></div>
+          <div class="best-value"><b id="bestTime">--.---</b><small>SEC</small></div>
+          <div class="best-line"><i id="bestLine"></i></div>
+        </div>
+        <div class="menu-notes">
+          <span><i class="key">W</i> REV / LAUNCH</span>
+          <span><i class="key">⇧</i> SHIFT</span>
+          <span><i class="key">C</i> CAMERA</span>
+          <span><i class="key">M</i> MUTE</span>
+        </div>
+      </div>
+
+      <aside class="car-panel">
+        <div class="car-panel-top">
+          <span class="car-number" id="carIndex">01</span>
+          <span class="car-divider">/ 03</span>
+          <span class="car-tier" id="carTier">S-TIER</span>
+        </div>
+        <div class="car-brand" id="carBrand">DODGE</div>
+        <h2><span id="carName">CHALLENGER</span><em id="carTrim">SRT HELLCAT</em></h2>
+        <div class="engine-line" id="carEngine">6.2L SUPERCHARGED HEMI V8</div>
+
+        <div class="stat-strip">
+          <div class="stat-main"><b id="statHp">717</b><span>HP</span></div>
+          <div class="stat-main"><b id="statTq">656</b><span>LB-FT</span></div>
+          <div class="stat-main"><b id="statWeight">4,448</b><span>LB</span></div>
+        </div>
+
+        <div class="spec-table">
+          <div><span>0–60 MPH</span><b id="stat060">3.6<i>s</i></b></div>
+          <div><span>1/4 MILE</span><b id="statQuarter">11.4<i>s</i></b></div>
+          <div><span>TRAP SPEED</span><b id="statTrap">126<i>mph</i></b></div>
+          <div><span>DRIVETRAIN</span><b id="statDrive">RWD</b></div>
+          <div><span>GEARBOX</span><b id="statTrans">8-SPD AUTO</b></div>
+          <div><span>CLASS</span><b id="statClass">S / APEX</b></div>
+        </div>
+
+        <p class="car-note" id="carNote">The benchmark. A supercharged sledgehammer with a factory warranty and a short fuse.</p>
+        <div class="highlight-row" id="carHighlights"></div>
+      </aside>
+    </div>
+
+    <div class="select-zone">
+      <div class="selector-wrap">
+        <div class="selector-label"><span>SELECT MACHINE</span><b>01 — 03</b></div>
+        <div class="car-cards" role="listbox" aria-label="Choose a car">
+          <button class="car-card selected" type="button" data-car="0" aria-label="Select Dodge Challenger SRT Hellcat">
+            <img src="./assets/thumbs/challenger.jpg" alt="">
+            <span class="card-shade"></span>
+            <span class="card-no">01</span>
+            <span class="card-copy"><b>CHALLENGER</b><small>SRT HELLCAT</small></span>
+            <span class="card-class">S</span>
+            <span class="card-hp">717 HP</span>
+          </button>
+          <button class="car-card" type="button" data-car="1" aria-label="Select Chevrolet Camaro ZL1">
+            <img src="./assets/thumbs/camaro.jpg" alt="">
+            <span class="card-shade"></span>
+            <span class="card-no">02</span>
+            <span class="card-copy"><b>CAMARO</b><small>ZL1</small></span>
+            <span class="card-class">A</span>
+            <span class="card-hp">580 HP</span>
+          </button>
+          <button class="car-card" type="button" data-car="2" aria-label="Select Ford Mustang GT">
+            <img src="./assets/thumbs/mustang.jpg" alt="">
+            <span class="card-shade"></span>
+            <span class="card-no">03</span>
+            <span class="card-copy"><b>MUSTANG</b><small>GT</small></span>
+            <span class="card-class">A</span>
+            <span class="card-hp">460 HP</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="startBtn" class="start-btn" type="button" aria-label="Start" data-start disabled>
+        <span class="start-edge"></span>
+        <span class="start-copy"><small>LIGHTS OUT</small><b>START</b></span>
+        <span class="start-arrow" aria-hidden="true">
+          <svg viewBox="0 0 40 24"><path d="M2 12h31M23 3l10 9-10 9" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+        </span>
+        <span class="start-hint">HOLD <i>W</i> TO REV</span>
+      </button>
+    </div>
+
+    <footer class="menu-footer">
+      <span>© 2026 APEX MOTORSPORT / SECTOR 09</span>
+      <span class="footer-mid"><i></i> NIGHT RUNS ONLY <i></i></span>
+      <span class="headphone-note">HEADPHONES RECOMMENDED / LOUD V8 INSIDE</span>
+    </footer>
+  </section>
+
+  <section id="hud" class="screen hud hidden" aria-label="Race HUD">
+    <div class="hud-top">
+      <div class="hud-brand">
+        <div class="brand-mark small" aria-hidden="true"><span></span><span></span></div>
+        <div><b>MIDNIGHT APEX</b><small>SECTOR 09 / RUN 01</small></div>
+      </div>
+      <div class="tree-widget" id="treeWidget">
+        <div class="tree-cap"><span>STAGING TREE</span><b id="treeStatus">STAGED</b></div>
+        <div class="tree-bulbs">
+          <div class="pre-bulbs"><i class="bulb pre" data-bulb="pre0"></i><i class="bulb pre" data-bulb="pre1"></i></div>
+          <div class="tree-main">
+            <i class="bulb amber" data-bulb="amber0"></i>
+            <i class="bulb amber" data-bulb="amber1"></i>
+            <i class="bulb amber" data-bulb="amber2"></i>
+            <i class="bulb green" data-bulb="green"></i>
+            <i class="bulb red" data-bulb="red"></i>
+          </div>
+        </div>
+      </div>
+      <div class="hud-actions">
+        <button id="camBtn" class="icon-btn" type="button" aria-label="Change camera">CAM <b>CHASE</b></button>
+        <button id="hudAudioBtn" class="icon-btn" type="button" aria-label="Toggle sound">VOL <b>ON</b></button>
+      </div>
+    </div>
+
+    <div class="hud-left">
+      <div class="timing-card">
+        <div class="card-label"><span>LIVE TIMING</span><i></i></div>
+        <div class="timing-main"><span>ET</span><b id="etReadout">0.000</b></div>
+        <div class="timing-split"><span>REACTION</span><b id="rtReadout">--</b></div>
+        <div class="timing-split"><span>60 FT</span><b id="sixtyReadout">--</b></div>
+        <div class="timing-split"><span>1/8 MILE</span><b id="eighthReadout">--</b></div>
+      </div>
+      <div class="rival-card">
+        <div class="rival-head"><span>RIVAL</span><b id="rivalName">K. VOSS</b></div>
+        <div class="rival-car" id="rivalCar">MUSTANG GT</div>
+        <div class="rival-track"><i id="rivalBar"></i><em id="rivalGap">+0.0</em></div>
+      </div>
+      <div class="gear-hint" id="gearHint">
+        <span>SHIFT WINDOW</span>
+        <div class="shift-lights"><i></i><i></i><i></i></div>
+      </div>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-title">1/4 MILE <b id="progressNum">000</b><small>M</small></div>
+      <div class="progress-rail"><span id="progressFill"></span><i id="progressMarker"></i></div>
+      <div class="progress-ends"><span>START</span><span>FINISH</span></div>
+    </div>
+
+    <div id="raceMessage" class="race-message">HOLD <b>W</b> TO REV</div>
+    <div id="centerFlash" class="center-flash"></div>
+    <div id="shiftFlash" class="shift-flash"></div>
+
+    <div class="hud-bottom">
+      <div class="gear-pod">
+        <span>GEAR</span>
+        <b id="gearReadout">1</b>
+        <small id="shiftState">READY</small>
+      </div>
+
+      <div class="tach-pod">
+        <svg id="tachSvg" viewBox="0 0 320 245" aria-hidden="true">
+          <defs>
+            <linearGradient id="tachGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffb15a"/>
+              <stop offset="0.62" stop-color="#ff5a24"/>
+              <stop offset="1" stop-color="#ff2618"/>
+            </linearGradient>
+            <filter id="tachGlow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path id="tachTrack" class="tach-track" d="" fill="none"/>
+          <path id="tachArc" class="tach-arc" d="" fill="none"/>
+          <g id="tachTicks"></g>
+          <g id="tachNeedle" class="tach-needle">
+            <line x1="160" y1="147" x2="244" y2="147"/>
+            <circle cx="160" cy="147" r="9"/>
+          </g>
+          <text class="tach-label" x="160" y="208" text-anchor="middle">RPM x1000</text>
+        </svg>
+        <div class="rpm-readout"><b id="rpmReadout">0.0</b><span>RPM</span></div>
+      </div>
+
+      <div class="speed-pod">
+        <div class="speed-top"><span>SPEED</span><i class="boost-led" id="boostLed"></i></div>
+        <div class="speed-value"><b id="speedReadout">000</b><span>MPH</span></div>
+        <div class="boost-row"><span>BOOST</span><div class="boost-bar"><i id="boostFill"></i></div><b id="boostReadout">0.0</b><small>PSI</small></div>
+      </div>
+    </div>
+
+    <div class="hud-footer">
+      <span id="cameraLabel">CHASE CAM</span>
+      <span>W / ↑ THROTTLE &nbsp;·&nbsp; SHIFT / SPACE CLIMB &nbsp;·&nbsp; C CAMERA</span>
+      <span>RUN 01 / 1 OF 3</span>
+    </div>
+
+    <div class="mobile-controls">
+      <button id="throttleBtn" class="pedal-btn" type="button" aria-label="Throttle">THROTTLE</button>
+      <button id="shiftBtn" class="shift-btn" type="button" aria-label="Shift up">SHIFT</button>
+    </div>
+  </section>
+
+  <section id="result" class="screen result hidden" aria-label="Race result">
+    <div class="result-backdrop"></div>
+    <div class="result-card">
+      <div class="result-kicker"><span id="resultOutcome">RUN COMPLETE</span><i></i></div>
+      <h2 id="resultHeadline">NIGHT TAKEN</h2>
+      <div class="result-sub" id="resultSub">Challenger SRT Hellcat vs Mustang GT</div>
+
+      <div class="result-grid">
+        <div class="result-hero">
+          <span>ELAPSED TIME</span>
+          <b id="resultEt">11.284</b>
+          <small>SECONDS</small>
+        </div>
+        <div class="result-stat"><span>TRAP SPEED</span><b id="resultSpeed">128.4</b><small>MPH</small></div>
+        <div class="result-stat"><span>REACTION</span><b id="resultRt">0.092</b><small>SEC</small></div>
+        <div class="result-stat"><span>60 FT</span><b id="resultSixty">1.72</b><small>SEC</small></div>
+        <div class="result-stat"><span>1/8 MILE</span><b id="resultEighth">7.11</b><small>SEC</small></div>
+      </div>
+
+      <div class="result-compare">
+        <div class="compare-row you"><span>YOU</span><b id="resultYou">11.284</b><i><em id="youBar"></em></i></div>
+        <div class="compare-row rival"><span id="resultRivalName">RIVAL</span><b id="resultRival">11.612</b><i><em id="rivalResultBar"></em></i></div>
+      </div>
+
+      <div class="result-actions">
+        <button id="againBtn" class="result-btn primary" type="button">RUN IT BACK</button>
+        <button id="garageBtn" class="result-btn" type="button">GARAGE</button>
+      </div>
+      <div class="result-best">PERSONAL BEST <b id="resultBest">--.---</b> <span id="newBest" class="new-best hidden">NEW RECORD</span></div>
+      <button id="resultCredits" class="result-credits" type="button">3D MODEL CREDITS</button>
+    </div>
+  </section>
+
+  <div id="creditsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="creditsTitle">
+    <div class="modal-scrim" data-close-modal></div>
+    <div class="modal-card">
+      <button id="closeCredits" class="modal-close" type="button" aria-label="Close credits">×</button>
+      <div class="modal-kicker">OUTSIDE THE GARAGE</div>
+      <h2 id="creditsTitle">MODEL CREDITS</h2>
+      <p class="modal-intro">Every hero car below is a real downloadable 3D model sourced from Sketchfab, normalized for real-time play and credited under its original license.</p>
+      <div class="credit-list">
+        <a href="https://sketchfab.com/3d-models/none-786a2c34294b44299e587271ca994536" target="_blank" rel="noreferrer">
+          <span class="credit-car">DODGE CHALLENGER HELLCAT</span>
+          <span class="credit-by">Mona x Supercars / Car2022</span>
+          <span class="credit-license">CC BY 4.0</span>
+        </a>
+        <a href="https://sketchfab.com/3d-models/none-cf2c1a032fa14828b94176ad526821f3" target="_blank" rel="noreferrer">
+          <span class="credit-car">2012 CHEVROLET CAMARO ZL1</span>
+          <span class="credit-by">Ddiaz Design</span>
+          <span class="credit-license">CC BY 4.0</span>
+        </a>
+        <a href="https://sketchfab.com/3d-models/none-971a079b329f4607bb68873977a2ea37" target="_blank" rel="noreferrer">
+          <span class="credit-car">2018 FORD MUSTANG GT</span>
+          <span class="credit-by">Galaxy Car Showroom</span>
+          <span class="credit-license">CC BY 4.0</span>
+        </a>
+      </div>
+      <div class="modal-notes">
+        <p><b>OPTIMIZATION</b> Geometry simplified, joined and quantized. Textures resized and converted to WebP. Vehicles are merged by material at runtime for fewer draw calls.</p>
+        <p><b>AUDIO</b> The V8, supercharger whine, tire scrub and exhaust crackle are synthesized live with Web Audio — no sampled engine recording is shipped.</p>
+        <p><b>ENVIRONMENT</b> The strip, skyline, lighting, particles, liveries and interface are original procedural work.</p>
+      </div>
+      <button class="modal-done" type="button" data-close-modal>BACK TO THE NIGHT</button>
+    </div>
+  </div>
+
+  <div id="pauseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+    <div class="modal-scrim"></div>
+    <div class="modal-card pause-card">
+      <div class="modal-kicker">RUN SUSPENDED</div>
+      <h2 id="pauseTitle">ENGINE IDLING</h2>
+      <p class="modal-intro">The strip is waiting. Tap resume to get back on the tree.</p>
+      <button id="resumeBtn" class="modal-done">RESUME RUN</button>
+      <button id="pauseGarageBtn" class="result-credits">RETURN TO GARAGE</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./src/game.js"></script>
+</body>
+</html>
