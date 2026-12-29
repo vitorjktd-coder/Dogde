@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0a0a18" />
+  <title>Fantasma do Morro — Um conto de samurai na favela</title>
+  <meta name="description" content="Fantasma do Morro: um jogo de ação top-down original inspirado em samurais, ambientado em uma favela brasileira. Liberte as três áreas e derrote o Coronel Jaguar." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23120f26'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23f2b95a'/%3E%3Cpath d='M20 32h24M32 20v24' stroke='%23120f26' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game" aria-label="Fantasma do Morro — jogo"></canvas>
+
+    <!-- Touch controls (shown on small / touch screens during play) -->
+    <div id="touch" class="hidden" aria-hidden="true">
+      <div id="joyZone">
+        <div id="joyBase"><div id="joyRing"></div><div id="joyKnob"></div></div>
+      </div>
+      <div id="touchBtns">
+        <button id="tPause" class="tbtn tiny" type="button" aria-label="Pausar">II</button>
+        <button id="tFury" class="tbtn small fury" type="button" aria-label="Fúria">FÚRIA</button>
+        <button id="tDash" class="tbtn mid" type="button" aria-label="Esquiva">ESQUIVA</button>
+        <button id="tAtk" class="tbtn big" type="button" aria-label="Golpe">GOLPE</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="boot" class="overlay">
+      <div class="boot-box">
+        <div class="boot-mark">幻</div>
+        <div class="boot-title">FANTASMA DO MORRO</div>
+        <div class="boot-sub" id="bootMsg">Pintando o morro…</div>
+        <div class="boot-bar"><span></span></div>
+      </div>
+    </div>
+
+    <!-- Title -->
+    <div id="titleUI" class="overlay title-ui hidden">
+      <div class="title-left">
+        <div class="eyebrow"><span class="eyebrow-line"></span>UM CONTO ORIGINAL DE SAMURAI NA FAVELA</div>
+        <h1 class="logo" aria-label="Fantasma do Morro">
+          <span class="logo-top">FANTASMA</span>
+          <span class="logo-bottom">DO MORRO</span>
+        </h1>
+        <p class="tagline">O Comando tomou as três áreas do morro. Vista o chapéu de palha, empunhe a katana e devolva o samba à comunidade.</p>
+        <div class="title-actions">
+          <button id="btnStart" class="btn primary" type="button">
+            <span class="btn-ico">▶</span>
+            <span class="btn-txt"><strong>COMEÇAR A JORNADA</strong><small>Entrar no Morro da Esperança</small></span>
+          </button>
+          <button id="btnHow" class="btn ghost" type="button">COMO JOGAR</button>
+        </div>
+        <div class="title-meta">
+          <span><i class="dot gold"></i>3 áreas para libertar</span>
+          <span><i class="dot red"></i>1 coronel para derrubar</span>
+          <span><i class="dot teal"></i>Trilha sintetizada ao vivo</span>
+        </div>
+      </div>
+      <div class="title-corner">MORRO DA ESPERANÇA <span>·</span> 19:42</div>
+      <div class="title-sound">Use fones de ouvido · Som gerado em tempo real no navegador</div>
+    </div>
+
+    <!-- How to play -->
+    <div id="howto" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="howTitle">
+      <div class="modal-card how-card">
+        <button id="btnHowClose" class="modal-x" type="button" aria-label="Fechar">×</button>
+        <div class="modal-kicker">MANUAL DO FANTASMA</div>
+        <h2 id="howTitle" class="modal-title">COMO JOGAR</h2>
+        <div class="how-grid">
+          <div class="how-col">
+            <h3>Controles</h3>
+            <ul class="ctrl-list">
+              <li><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>Mover pelo morro</span></li>
+              <li><span class="keys"><kbd>Mouse</kbd></span><span>Mirar os golpes</span></li>
+              <li><span class="keys"><kbd>Clique</kbd><kbd>J</kbd></span><span>Golpe de katana (combo de 3)</span></li>
+              <li><span class="keys"><kbd>Espaço</kbd><kbd>Shift</kbd></span><span>Esquiva — invulnerável por um instante</span></li>
+              <li><span class="keys"><kbd>Q</kbd></span><span>Fúria do Morro (com a barra cheia)</span></li>
+              <li><span class="keys"><kbd>E</kbd></span><span>Interagir / falar</span></li>
+              <li><span class="keys"><kbd>Esc</kbd></span><span>Pausar</span></li>
+              <li><span class="keys"><kbd>M</kbd></span><span>Ligar / desligar o som</span></li>
+            </ul>
+            <p class="how-mobile">No celular: joystick à esquerda, botões <b>GOLPE</b>, <b>ESQUIVA</b> e <b>FÚRIA</b> à direita. Os golpes miram sozinhos no inimigo mais próximo.</p>
+          </div>
+          <div class="how-col">
+            <h3>A jornada</h3>
+            <ul class="tips">
+              <li><b>1. Liberte as três áreas.</b> Entre nas praças do Beco do Samba, da Ladeira do Dendê e da Feira da Resistência. Derrote os capangas e o capitão de cada área.</li>
+              <li><b>2. Esquive na hora certa.</b> Passar por um ataque durante a esquiva concede uma <em>Esquiva Perfeita</em>: o tempo desacelera e a Fúria sobe mais rápido.</li>
+              <li><b>3. Complete a Fúria.</b> Cada golpe enche a barra dourada. Com ela cheia, <kbd>Q</kbd> solta um redemoinho que corta tudo em volta.</li>
+              <li><b>4. Derrube o Coronel Jaguar.</b> Com as três áreas livres, o portão do Largo do Cristo se abre. O coronel tem duas fases — observe os avisos vermelhos no chão antes de cada investida.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="how-foot">
+          <span>Dica: eliminar um capitão cura parte da sua vida e traz os moradores de volta para dançar.</span>
+          <button id="btnHowOk" class="btn primary small" type="button">ENTENDI, VAMOS NESSA</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div id="pauseUI" class="overlay modal-back hidden" role="dialog" aria-modal="true">
+      <div class="modal-card pause-card">
+        <div class="modal-kicker">O MORRO ESPERA</div>
+        <h2 class="modal-title">PAUSA</h2>
+        <div class="pause-actions">
+          <button id="btnResume" class="btn primary" type="button">CONTINUAR</button>
+          <button id="btnRestart" class="btn ghost" type="button">REINICIAR JORNADA</button>
+          <button id="btnMute" class="btn ghost" type="button">SOM: LIGADO</button>
+        </div>
+        <div class="pause-hint">ESC para voltar à ação</div>
+      </div>
+    </div>
+
+    <!-- Death -->
+    <div id="deathUI" class="overlay modal-back hidden" role="dialog" aria-modal="true">
+      <div class="modal-card death-card">
+        <div class="death-mark">落</div>
+        <div class="modal-kicker red">A KATANA ESCAPOU DAS MÃOS</div>
+        <h2 class="modal-title">VOCÊ CAIU</h2>
+        <p class="modal-sub">O Comando ainda domina o morro. Levante, respire e tente de novo.</p>
+        <div class="stat-row" id="deathStats"></div>
+        <div class="pause-actions">
+          <button id="btnRetry" class="btn primary" type="button">TENTAR NOVAMENTE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory -->
+    <div id="victoryUI" class="overlay modal-back hidden" role="dialog" aria-modal="true">
+      <div class="modal-card victory-card">
+        <div class="modal-kicker gold">O MORRO É LIVRE</div>
+        <div class="victory-mark">幻</div>
+        <h2 class="modal-title big">LENDA DO MORRO</h2>
+        <p class="modal-sub">O Coronel Jaguar caiu. As luzes voltaram ao Largo do Cristo e o samba tomou conta das três áreas.</p>
+        <div class="stat-row" id="victoryStats"></div>
+        <div class="pause-actions row">
+          <button id="btnExplore" class="btn ghost" type="button">EXPLORAR O MORRO</button>
+          <button id="btnAgain" class="btn primary" type="button">JOGAR NOVAMENTE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <noscript>Ative o JavaScript para jogar Fantasma do Morro.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
